@@ -1,0 +1,904 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2048 - Modes avancés</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&display=swap');
+        :root {
+            --neon-cyan: #00f7ff;
+            --neon-pink: #ff00cc;
+            --neon-violet: #9d00ff;
+            --neon-green: #00ff9f;
+            --neon-yellow: #ffe600;
+            --gap: 8px;
+            --padding: 10px;
+            --grid-size: 4;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background: linear-gradient(-45deg, #0a001f, #1a0033, #001f2e, #1f0033);
+            background-size: 400% 400%;
+            animation: neonGradient 25s ease infinite;
+            color: #f9f6f2;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            user-select: none;
+            padding: 20px 10px;
+            overflow-y: auto;
+            position: relative;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: linear-gradient(to right, rgba(0,247,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,247,255,0.06) 1px, transparent 1px);
+            background-size: 55px 55px;
+            pointer-events: none;
+            z-index: -1;
+            animation: cyberGrid 40s linear infinite;
+        }
+        @keyframes neonGradient { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes cyberGrid { 0% { background-position: 0 0; } 100% { background-position: 55px 55px; } }
+        .container { width: 90vw; max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+        header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; }
+        h1 { font-size: 62px; font-weight: 700; letter-spacing: -3px; text-shadow: 0 0 15px var(--neon-cyan),0 0 30px var(--neon-cyan),0 0 45px var(--neon-pink); color: #fff; flex-shrink: 0; }
+        .scores { display: flex; gap: 12px; flex-wrap: wrap; }
+        .score-container { background: rgba(15,10,35,0.9); border: 2px solid var(--neon-cyan); border-radius: 12px; padding: 10px 18px; text-align: center; min-width: 90px; box-shadow: 0 0 20px var(--neon-cyan), inset 0 0 12px rgba(0,247,255,0.3); backdrop-filter: blur(10px); }
+        .score-label { font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 2px; color: var(--neon-pink); text-shadow: 0 0 8px var(--neon-pink); }
+        #score, #best { font-size: 32px; font-weight: 700; color: #fff; text-shadow: 0 0 12px var(--neon-cyan); line-height: 1; transition: transform 0.15s cubic-bezier(0.4,0,0.2,1); }
+        .score-pop { animation: scorePop 300ms ease forwards; }
+        @keyframes scorePop { 0% { transform: scale(1); } 40% { transform: scale(1.4); } 100% { transform: scale(1); } }
+        .controls { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; justify-content: center; }
+        .mode-selector { display: flex; flex-wrap: wrap; gap: 8px; background: rgba(15,10,35,0.6); padding: 6px; border-radius: 12px; border: 2px solid var(--neon-violet); justify-content: center; }
+        .size-selector { display: flex; gap: 8px; background: rgba(15,10,35,0.6); padding: 6px; border-radius: 12px; border: 2px solid var(--neon-green); }
+        .mode-btn, .size-btn { background: transparent; border: 2px solid transparent; padding: 8px 20px; border-radius: 8px; font-weight: 700; font-size: 15px; letter-spacing: 1px; cursor: pointer; transition: all 0.25s cubic-bezier(0.4,0,0.2,1); }
+        .mode-btn { color: var(--neon-cyan); text-shadow: 0 0 10px var(--neon-cyan); }
+        .size-btn { color: var(--neon-green); text-shadow: 0 0 10px var(--neon-green); }
+        .mode-btn.active, .size-btn.active { background: var(--neon-cyan); color: #0a001f; box-shadow: 0 0 25px var(--neon-cyan); border-color: var(--neon-cyan); }
+        .size-btn.active { background: var(--neon-green); box-shadow: 0 0 25px var(--neon-green); border-color: var(--neon-green); }
+        .leader-btn { background: transparent; color: var(--neon-yellow); border: 2px solid var(--neon-yellow); padding: 10px 24px; border-radius: 12px; font-size: 18px; font-weight: 700; cursor: pointer; box-shadow: 0 0 20px var(--neon-yellow); transition: all 0.25s cubic-bezier(0.4,0,0.2,1); white-space: nowrap; }
+        .leader-btn:hover { transform: scale(1.05); box-shadow: 0 0 30px var(--neon-pink); color: var(--neon-pink); border-color: var(--neon-pink); }
+        .game { position: relative; width: 100%; }
+        .board { width: 100%; height: auto; aspect-ratio: 1 / 1; background: #0c0b1f; border-radius: 18px; position: relative; display: grid; grid-template-columns: repeat(var(--grid-size), 1fr); gap: var(--gap); padding: var(--padding); box-shadow: 0 0 40px var(--neon-cyan),0 0 80px rgba(157,0,255,0.3), inset 0 0 30px rgba(0,247,255,0.2); overflow: hidden; }
+        .grid-cell { background: #1a1833; border-radius: 12px; box-shadow: inset 0 0 12px rgba(157,0,255,0.15), 0 0 8px rgba(0,247,255,0.1); }
+        .tile { position: absolute; width: var(--cell-size); height: var(--cell-size); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: calc(var(--cell-size) * 0.45); font-weight: 700; box-shadow: 0 0 25px var(--tile-glow); transition: transform 150ms cubic-bezier(0.25,0.1,0.25,1); will-change: transform; z-index: 2; text-shadow: 0 0 12px #fff; }
+        .tile-2 { background: #1a1a2e; color: var(--neon-cyan); --tile-glow: var(--neon-cyan); }
+        .tile-4 { background: #1a1a2e; color: var(--neon-pink); --tile-glow: var(--neon-pink); }
+        .tile-8 { background: #1a1a2e; color: var(--neon-green); --tile-glow: var(--neon-green); }
+        .tile-16 { background: #1a1a2e; color: var(--neon-yellow); --tile-glow: var(--neon-yellow); }
+        .tile-32 { background: #1a1a2e; color: #ff5500; --tile-glow: #ff5500; }
+        .tile-64 { background: #1a1a2e; color: var(--neon-violet); --tile-glow: var(--neon-violet); }
+        .tile-128, .tile-256, .tile-512, .tile-1024, .tile-2048, .tile-4096, .tile-8192 { font-size: calc(var(--cell-size) * 0.36); }
+        .tile-128 { background: #1a1a2e; color: var(--neon-cyan); --tile-glow: var(--neon-cyan); }
+        .tile-256 { background: #1a1a2e; color: var(--neon-pink); --tile-glow: var(--neon-pink); }
+        .tile-512 { background: #1a1a2e; color: var(--neon-green); --tile-glow: var(--neon-green); }
+        .tile-1024 { background: #1a1a2e; color: var(--neon-yellow); --tile-glow: var(--neon-yellow); }
+        .tile-2048 { background: #1a1a2e; color: #ff00aa; --tile-glow: #ff00aa; }
+        .tile-4096, .tile-8192 { background: #1a1a2e; color: #00ff9f; --tile-glow: #00ff9f; }
+        .tile.merged { animation: pop 200ms cubic-bezier(0.4,0,0.2,1) forwards; }
+        @keyframes pop { 0% { transform: translate(var(--tx), var(--ty)) scale(1); } 50% { transform: translate(var(--tx), var(--ty)) scale(1.28); } 100% { transform: translate(var(--tx), var(--ty)) scale(1); } }
+        .power-ups { display: flex; justify-content: center; gap: 15px; margin-top: 15px; flex-wrap: wrap; }
+        .power-btn { background: rgba(15,10,35,0.9); border: 2px solid var(--neon-violet); color: #fff; padding: 12px 24px; border-radius: 12px; font-size: 26px; display: flex; align-items: center; gap: 12px; cursor: pointer; box-shadow: 0 0 20px var(--neon-violet); transition: all 0.25s cubic-bezier(0.4,0,0.2,1); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+        .power-btn:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
+        .power-btn:hover:not(:disabled) { transform: scale(1.08); box-shadow: 0 0 30px var(--neon-pink); border-color: var(--neon-pink); }
+        .power-btn span.charge { font-size: 18px; background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 50%; min-width: 24px; text-align: center; }
+        .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10,5,30,0.94); border-radius: 18px; display: none; align-items: center; justify-content: center; z-index: 100; flex-direction: column; gap: 20px; text-align: center; backdrop-filter: blur(12px); box-shadow: 0 0 60px var(--neon-pink); }
+        .overlay.show { display: flex; }
+        .overlay h2 { font-size: 52px; font-weight: 700; letter-spacing: -2px; text-shadow: 0 0 20px var(--neon-cyan),0 0 40px var(--neon-pink); color: #fff; }
+        .overlay p { font-size: 22px; color: var(--neon-green); text-shadow: 0 0 12px var(--neon-green); }
+        .overlay button { background: transparent; color: var(--neon-cyan); border: 3px solid var(--neon-cyan); padding: 16px 48px; font-size: 24px; font-weight: 700; border-radius: 12px; cursor: pointer; box-shadow: 0 0 25px var(--neon-cyan); transition: all 0.25s cubic-bezier(0.4,0,0.2,1); text-transform: uppercase; letter-spacing: 2px; }
+        .overlay button:hover { transform: scale(1.08); box-shadow: 0 0 40px var(--neon-pink); color: var(--neon-pink); border-color: var(--neon-pink); }
+        .leaderboard-list { width: 90%; max-height: 340px; overflow-y: auto; padding-right: 10px; scrollbar-color: var(--neon-cyan) transparent; }
+        .leaderboard-entry { display: flex; justify-content: space-between; align-items: center; background: rgba(15,10,35,0.7); margin-bottom: 8px; padding: 14px 24px; border-radius: 12px; border: 1px solid var(--neon-cyan); color: #fff; font-size: 20px; box-shadow: 0 0 15px rgba(0,247,255,0.2); }
+        .leaderboard-entry .pos { font-weight: 700; color: var(--neon-yellow); min-width: 40px; text-shadow: 0 0 10px var(--neon-yellow); }
+        .leaderboard-entry .score { font-weight: 700; color: var(--neon-cyan); min-width: 90px; text-align: right; }
+        .leaderboard-entry .mode { color: var(--neon-pink); text-shadow: 0 0 8px var(--neon-pink); }
+        .leaderboard-entry .size { color: var(--neon-green); }
+        .leaderboard-entry .date { color: #aaa; font-size: 16px; }
+        .instructions { text-align: center; font-size: 15px; color: var(--neon-cyan); text-shadow: 0 0 10px var(--neon-cyan); letter-spacing: 1px; }
+        .extra-info { display: flex; justify-content: center; gap: 12px; margin-top: 5px; }
+        .info-badge { background: rgba(15,10,35,0.8); border: 1px solid var(--neon-cyan); border-radius: 8px; padding: 5px 12px; font-size: 14px; font-weight: bold; color: var(--neon-cyan); text-shadow: 0 0 6px var(--neon-cyan); }
+        .puzzle-selector { display: flex; gap: 8px; justify-content: center; margin-top: 5px; }
+        .puzzle-btn { background: rgba(15,10,35,0.8); border: 1px solid var(--neon-yellow); color: var(--neon-yellow); padding: 4px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+        .puzzle-btn:hover { background: var(--neon-yellow); color: #0a001f; box-shadow: 0 0 12px var(--neon-yellow); }
+        @media (max-width: 480px) {
+            h1 { font-size: 48px; }
+            .score-container { min-width: 80px; padding: 8px 14px; }
+            #score, #best { font-size: 26px; }
+            .mode-btn, .size-btn { padding: 7px 16px; font-size: 13.5px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>2048</h1>
+        <div class="scores">
+            <div class="score-container">
+                <div class="score-label">Score</div>
+                <div id="score">0</div>
+            </div>
+            <div class="score-container">
+                <div class="score-label" id="best-label">Meilleur</div>
+                <div id="best">0</div>
+            </div>
+            <div id="timer-container" class="score-container" style="display: none;">
+                <div class="score-label">TEMPS</div>
+                <div id="time-left" class="time-value">60</div>
+            </div>
+            <div id="moves-container" class="score-container" style="display: none;">
+                <div class="score-label">COUPS</div>
+                <div id="moves-left">30</div>
+            </div>
+            <div id="double-container" class="score-container" style="display: none;">
+                <div class="score-label">x2 TOURS</div>
+                <div id="double-turns">3</div>
+            </div>
+        </div>
+    </header>
+
+    <div class="controls">
+        <div class="mode-selector">
+            <button id="mode-classic" data-mode="classic" class="mode-btn active">CLASSIC</button>
+            <button id="mode-arcade" data-mode="arcade" class="mode-btn">ARCADE</button>
+            <button id="mode-speed" data-mode="speed" class="mode-btn">SPEED</button>
+            <button id="mode-hardcore" data-mode="hardcore" class="mode-btn">HARDCORE</button>
+            <button id="mode-limited" data-mode="limited" class="mode-btn">LIMITED</button>
+            <button id="mode-puzzle" data-mode="puzzle" class="mode-btn">PUZZLE</button>
+            <button id="mode-double" data-mode="double" class="mode-btn">DOUBLE</button>
+        </div>
+        <div class="size-selector">
+            <button id="size-4" data-size="4" class="size-btn active">4×4</button>
+            <button id="size-5" data-size="5" class="size-btn">5×5</button>
+            <button id="size-6" data-size="6" class="size-btn">6×6</button>
+        </div>
+        <button id="btn-leaderboard" class="leader-btn">🏆 CLASSEMENT</button>
+    </div>
+
+    <div class="game">
+        <div id="board" class="board"></div>
+
+        <div class="power-ups" id="power-ups-panel">
+            <button id="btn-shuffle" class="power-btn">🔀 <span class="charge" id="charges-shuffle">2</span></button>
+            <button id="btn-clear" class="power-btn">🧹 <span class="charge" id="charges-clear">2</span></button>
+            <button id="btn-undo" class="power-btn">↩️ <span class="charge" id="charges-undo">1</span></button>
+        </div>
+
+        <!-- Sélecteur de puzzle (visible uniquement en mode puzzle) -->
+        <div id="puzzle-selector" class="puzzle-selector" style="display: none;">
+            <button class="puzzle-btn" data-puzzle="512">🔷 512</button>
+            <button class="puzzle-btn" data-puzzle="1024">🔶 1024</button>
+        </div>
+
+        <div id="game-over" class="overlay">
+            <h2 id="game-over-title">GAME OVER</h2>
+            <p>Votre score : <span id="final-score">0</span></p>
+            <button id="replay-btn">REJOUER</button>
+        </div>
+
+        <div id="leaderboard-overlay" class="overlay">
+            <h2>🏆 CLASSEMENT</h2>
+            <div id="leaderboard-list" class="leaderboard-list"></div>
+            <button id="close-leaderboard">FERMER</button>
+        </div>
+    </div>
+
+    <div class="instructions">
+        ← ↑ ↓ → FLÈCHES • Taille : <span id="current-size-display">4×4</span> • Power-ups • Ctrl+Z annuler
+    </div>
+    <div id="extra-info" class="extra-info"></div>
+</div>
+
+<script>
+    // =============================================
+    // CONFIGURATION
+    // =============================================
+    let currentGridSize = 4;
+
+    const MODES = {
+        classic: { id: 'classic', name: 'CLASSIC', hasTimer: false, timerDuration: 0, spawnProbability: 0.1, limitedMoves: false, puzzle: false, doubleScore: false },
+        arcade: { id: 'arcade', name: 'ARCADE', hasTimer: true, timerDuration: 60, spawnProbability: 0.1, limitedMoves: false, puzzle: false, doubleScore: false },
+        speed: { id: 'speed', name: 'SPEED', hasTimer: true, timerDuration: 60, spawnProbability: 0.1, limitedMoves: false, puzzle: false, doubleScore: false },
+        hardcore: { id: 'hardcore', name: 'HARDCORE', hasTimer: false, timerDuration: 0, spawnProbability: 0.3, limitedMoves: false, puzzle: false, doubleScore: false },
+        limited: { id: 'limited', name: 'LIMITED', hasTimer: false, timerDuration: 0, spawnProbability: 0.1, limitedMoves: true, initialMoves: 30, puzzle: false, doubleScore: false },
+        puzzle: { id: 'puzzle', name: 'PUZZLE', hasTimer: false, timerDuration: 0, spawnProbability: 0.1, limitedMoves: false, puzzle: true, doubleScore: false },
+        double: { id: 'double', name: 'DOUBLE', hasTimer: false, timerDuration: 0, spawnProbability: 0.1, limitedMoves: false, puzzle: false, doubleScore: true, doubleTurns: 3, doubleMultiplier: 2 }
+    };
+
+    const POWER_UPS = {
+        shuffle: { id: 'shuffle', maxCharges: 2 },
+        clear: { id: 'clear', maxCharges: 2 },
+        undo: { id: 'undo', maxCharges: 1 }
+    };
+
+    // =============================================
+    // VARIABLES GLOBALES
+    // =============================================
+    let board = [];
+    let score = 0;
+    let bestScores = { classic: 0, arcade: 0, speed: 0, hardcore: 0, limited: 0, puzzle: 0, double: 0 };
+    let tileIdCounter = 0;
+    let isGameOverFlag = false;
+    let isAnimating = false;
+
+    let currentMode = 'classic';
+    let timeLeft = 60;
+    let timerInterval = null;
+
+    // Variables spécifiques aux modes
+    let movesLeft = 30;               // limited moves
+    let doubleTurnsLeft = 3;          // double score
+    let currentPuzzle = null;         // puzzle actif
+    let puzzleTarget = 512;            // valeur à atteindre pour puzzle
+
+    // Puzzles prédéfinis (grilles initiales)
+    const puzzles = {
+        '512': {
+            name: '512',
+            target: 512,
+            size: 4,
+            grid: [
+                [2, 2, 4, 8],
+                [16, 32, 64, 128],
+                [256, 0, 0, 0],
+                [0, 0, 0, 0]
+            ]
+        },
+        '1024': {
+            name: '1024',
+            target: 1024,
+            size: 4,
+            grid: [
+                [2, 4, 8, 16],
+                [32, 64, 128, 256],
+                [512, 0, 0, 0],
+                [0, 0, 0, 0]
+            ]
+        }
+    };
+
+    const charges = { shuffle: 2, clear: 2, undo: 1 };
+    let previousState = null;
+
+    // Références DOM
+    const boardEl = document.getElementById('board');
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best');
+    const bestLabel = document.getElementById('best-label');
+    const gameOverEl = document.getElementById('game-over');
+    const finalScoreEl = document.getElementById('final-score');
+    const replayBtn = document.getElementById('replay-btn');
+    const timeLeftEl = document.getElementById('time-left');
+    const timerContainer = document.getElementById('timer-container');
+    const movesContainer = document.getElementById('moves-container');
+    const movesLeftEl = document.getElementById('moves-left');
+    const doubleContainer = document.getElementById('double-container');
+    const doubleTurnsEl = document.getElementById('double-turns');
+    const leaderboardOverlay = document.getElementById('leaderboard-overlay');
+    const leaderboardList = document.getElementById('leaderboard-list');
+    const btnLeaderboard = document.getElementById('btn-leaderboard');
+    const closeLeaderboardBtn = document.getElementById('close-leaderboard');
+    const currentSizeDisplay = document.getElementById('current-size-display');
+    const gameOverTitle = document.getElementById('game-over-title');
+    const puzzleSelectorDiv = document.getElementById('puzzle-selector');
+    const extraInfoDiv = document.getElementById('extra-info');
+
+    // =============================================
+    // LOCALSTORAGE
+    // =============================================
+    function loadBestScores() {
+        try {
+            const saved = localStorage.getItem('bestScores2048');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                bestScores = { ...bestScores, ...parsed };
+            }
+        } catch (e) {}
+    }
+    function saveBestScores() {
+        try { localStorage.setItem('bestScores2048', JSON.stringify(bestScores)); } catch (e) {}
+    }
+    function loadLeaderboard() {
+        try { const saved = localStorage.getItem('leaderboard2048'); if (saved) leaderboard = JSON.parse(saved); } catch (e) {}
+    }
+    function saveLeaderboard() { try { localStorage.setItem('leaderboard2048', JSON.stringify(leaderboard)); } catch (e) {} }
+
+    // =============================================
+    // UTILITAIRES
+    // =============================================
+    let CELL_SIZE = 87.5, GAP = 8, PADDING = 10;
+    function updateSizes() {
+        const boardWidth = boardEl.offsetWidth;
+        PADDING = parseFloat(getComputedStyle(boardEl).padding) || 10;
+        GAP = parseFloat(getComputedStyle(boardEl).gap) || 8;
+        CELL_SIZE = (boardWidth - PADDING * 2 - GAP * (currentGridSize - 1)) / currentGridSize;
+        document.documentElement.style.setProperty('--cell-size', `${CELL_SIZE}px`);
+    }
+    function rebuildBoardUI() {
+        boardEl.innerHTML = '';
+        for (let i = 0; i < currentGridSize * currentGridSize; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'grid-cell';
+            boardEl.appendChild(cell);
+        }
+        updateSizes();
+    }
+    function getPosition(row, col) {
+        const left = PADDING + col * (CELL_SIZE + GAP);
+        const top = PADDING + row * (CELL_SIZE + GAP);
+        return { left, top };
+    }
+    function createTile(value) {
+        const tile = { id: tileIdCounter++, value: value, row: -1, col: -1, element: null };
+        const el = document.createElement('div');
+        el.className = `tile tile-${value}`;
+        el.textContent = value;
+        el.style.width = `var(--cell-size)`;
+        el.style.height = `var(--cell-size)`;
+        el.style.transition = 'transform 150ms cubic-bezier(0.25,0.1,0.25,1)';
+        el.dataset.id = tile.id;
+        tile.element = el;
+        return tile;
+    }
+    function placeTile(tile, row, col) {
+        tile.row = row;
+        tile.col = col;
+        board[row][col] = tile;
+        const pos = getPosition(row, col);
+        tile.element.style.setProperty('--tx', `${pos.left}px`);
+        tile.element.style.setProperty('--ty', `${pos.top}px`);
+        tile.element.style.transform = `translate(var(--tx), var(--ty))`;
+        if (!tile.element.parentNode) boardEl.appendChild(tile.element);
+    }
+    function updateScoreUI() {
+        const oldScore = parseInt(scoreEl.textContent);
+        scoreEl.textContent = score;
+        if (score > oldScore) {
+            scoreEl.classList.remove('score-pop');
+            void scoreEl.offsetWidth;
+            scoreEl.classList.add('score-pop');
+        }
+        if (score > bestScores[currentMode]) {
+            bestScores[currentMode] = score;
+            bestEl.textContent = score;
+            saveBestScores();
+        } else {
+            bestEl.textContent = bestScores[currentMode];
+        }
+    }
+    function saveState() {
+        const boardCopy = [];
+        for (let r = 0; r < currentGridSize; r++) {
+            boardCopy[r] = [];
+            for (let c = 0; c < currentGridSize; c++) {
+                const tile = board[r][c];
+                if (tile) {
+                    boardCopy[r][c] = { id: tile.id, value: tile.value, row: r, col: c, element: null };
+                } else boardCopy[r][c] = null;
+            }
+        }
+        previousState = { boardCopy, score: score, movesLeft: movesLeft, doubleTurnsLeft: doubleTurnsLeft };
+    }
+    function restoreState() {
+        if (!previousState) return false;
+        Array.from(boardEl.children).forEach(child => { if (child.classList.contains('tile')) child.remove(); });
+        const prevBoard = previousState.boardCopy;
+        for (let r = 0; r < currentGridSize; r++) {
+            for (let c = 0; c < currentGridSize; c++) {
+                const tileData = prevBoard[r][c];
+                if (tileData) {
+                    const newTile = createTile(tileData.value);
+                    newTile.id = tileData.id;
+                    newTile.row = r; newTile.col = c;
+                    board[r][c] = newTile;
+                    const pos = getPosition(r, c);
+                    newTile.element.style.setProperty('--tx', `${pos.left}px`);
+                    newTile.element.style.setProperty('--ty', `${pos.top}px`);
+                    newTile.element.style.transform = `translate(var(--tx), var(--ty))`;
+                    boardEl.appendChild(newTile.element);
+                } else board[r][c] = null;
+            }
+        }
+        score = previousState.score;
+        if (MODES[currentMode].limitedMoves) movesLeft = previousState.movesLeft;
+        if (MODES[currentMode].doubleScore) doubleTurnsLeft = previousState.doubleTurnsLeft;
+        updateScoreUI();
+        updateModeUI();
+        previousState = null;
+        updatePowerUI();
+        return true;
+    }
+
+    // =============================================
+    // LOGIQUE DE MOUVEMENT
+    // =============================================
+    function slideLine(lineTiles) {
+        const tiles = lineTiles.filter(t => t !== null);
+        const newTiles = [];
+        const movements = [];
+        let scoreAdd = 0;
+        let pos = 0;
+        let i = 0;
+        while (i < tiles.length) {
+            if (i+1 < tiles.length && tiles[i].value === tiles[i+1].value) {
+                const tile1 = tiles[i], tile2 = tiles[i+1];
+                const newVal = tile1.value * 2;
+                scoreAdd += newVal;
+                tile1.value = newVal;
+                tile1.element.textContent = newVal;
+                tile1.element.className = `tile tile-${newVal} merged`;
+                movements.push({ tile: tile1, targetPos: pos }, { tile: tile2, targetPos: pos });
+                newTiles.push(tile1);
+                i += 2; pos++;
+            } else {
+                movements.push({ tile: tiles[i], targetPos: pos });
+                newTiles.push(tiles[i]);
+                i++; pos++;
+            }
+        }
+        while (newTiles.length < currentGridSize) newTiles.push(null);
+        return { newTiles, movements, scoreAdd };
+    }
+
+    function performMove(direction) {
+        if (isAnimating || isGameOverFlag) return false;
+        saveState();
+
+        const oldBoard = board.map(row => row.slice());
+        let totalScoreAdd = 0;
+        let allMovements = [];
+        const size = currentGridSize;
+
+        if (direction === 'left') {
+            for (let r = 0; r < size; r++) {
+                const result = slideLine(board[r]);
+                totalScoreAdd += result.scoreAdd;
+                allMovements.push(...result.movements.map(m => ({ tile: m.tile, row: r, col: m.targetPos })));
+                board[r] = result.newTiles;
+            }
+        } else if (direction === 'right') {
+            for (let r = 0; r < size; r++) {
+                const reversed = board[r].slice().reverse();
+                const result = slideLine(reversed);
+                totalScoreAdd += result.scoreAdd;
+                allMovements.push(...result.movements.map(m => ({ tile: m.tile, row: r, col: size-1-m.targetPos })));
+                board[r] = result.newTiles.slice().reverse();
+            }
+        } else if (direction === 'up') {
+            for (let c = 0; c < size; c++) {
+                const line = [];
+                for (let r = 0; r < size; r++) line.push(board[r][c]);
+                const result = slideLine(line);
+                totalScoreAdd += result.scoreAdd;
+                allMovements.push(...result.movements.map(m => ({ tile: m.tile, row: m.targetPos, col: c })));
+                for (let r = 0; r < size; r++) board[r][c] = result.newTiles[r];
+            }
+        } else if (direction === 'down') {
+            for (let c = 0; c < size; c++) {
+                const line = [];
+                for (let r = 0; r < size; r++) line.push(board[r][c]);
+                const reversed = line.slice().reverse();
+                const result = slideLine(reversed);
+                totalScoreAdd += result.scoreAdd;
+                allMovements.push(...result.movements.map(m => ({ tile: m.tile, row: size-1-m.targetPos, col: c })));
+                const unReversed = result.newTiles.slice().reverse();
+                for (let r = 0; r < size; r++) board[r][c] = unReversed[r];
+            }
+        }
+
+        const changed = JSON.stringify(board) !== JSON.stringify(oldBoard);
+        if (!changed) { previousState = null; return false; }
+
+        // Appliquer le multiplicateur si mode double score
+        let multiplier = 1;
+        if (MODES[currentMode].doubleScore && doubleTurnsLeft > 0) {
+            multiplier = MODES[currentMode].doubleMultiplier;
+            doubleTurnsLeft--;
+            updateModeUI();
+            if (doubleTurnsLeft === 0) {
+                extraInfoDiv.innerHTML = '<div class="info-badge">Double score terminé !</div>';
+                setTimeout(() => { extraInfoDiv.innerHTML = ''; }, 2000);
+            }
+        }
+        score += totalScoreAdd * multiplier;
+        updateScoreUI();
+
+        // Gestion des coups limités
+        if (MODES[currentMode].limitedMoves) {
+            movesLeft--;
+            updateModeUI();
+            if (movesLeft <= 0) {
+                showGameOver();
+                return true;
+            }
+        }
+
+        isAnimating = true;
+        allMovements.forEach(({ tile, row, col }) => {
+            const pos = getPosition(row, col);
+            tile.element.style.setProperty('--tx', `${pos.left}px`);
+            tile.element.style.setProperty('--ty', `${pos.top}px`);
+        });
+
+        setTimeout(() => {
+            const activeIds = new Set();
+            for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (board[r][c]) activeIds.add(board[r][c].id);
+            Array.from(boardEl.children).forEach(child => {
+                if (child.classList.contains('tile')) {
+                    const id = parseInt(child.dataset.id);
+                    if (!activeIds.has(id)) child.remove();
+                }
+            });
+            document.querySelectorAll('.tile.merged').forEach(t => t.classList.remove('merged'));
+            spawnTile();
+
+            // Vérifier conditions de victoire spécifiques
+            if (checkVictory()) {
+                gameOverTitle.textContent = "VICTOIRE !";
+                showGameOver();
+            } else if (checkGameOver()) showGameOver();
+            isAnimating = false;
+            if (MODES[currentMode].hasTimer && timeLeft <= 0 && !isGameOverFlag) showGameOver();
+        }, 170);
+        return true;
+    }
+
+    function spawnTile() {
+        const emptyCells = [];
+        for (let r = 0; r < currentGridSize; r++) {
+            for (let c = 0; c < currentGridSize; c++) {
+                if (!board[r][c]) emptyCells.push({ r, c });
+            }
+        }
+        if (emptyCells.length === 0) return;
+        const { r, c } = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+        const proba4 = MODES[currentMode].spawnProbability;
+        const value = Math.random() < (1 - proba4) ? 2 : 4;
+        const tile = createTile(value);
+        placeTile(tile, r, c);
+        const pos = getPosition(r, c);
+        tile.element.style.setProperty('--tx', `${pos.left}px`);
+        tile.element.style.setProperty('--ty', `${pos.top}px`);
+        tile.element.style.transform = `translate(var(--tx), var(--ty)) scale(0)`;
+        requestAnimationFrame(() => {
+            tile.element.style.transform = `translate(var(--tx), var(--ty)) scale(1)`;
+        });
+    }
+
+    function checkVictory() {
+        // Victoire classique : 2048 ou plus
+        for (let r = 0; r < currentGridSize; r++) {
+            for (let c = 0; c < currentGridSize; c++) {
+                if (board[r][c] && board[r][c].value >= 2048) return true;
+            }
+        }
+        // Victoire puzzle : atteindre la valeur cible
+        if (MODES[currentMode].puzzle && currentPuzzle) {
+            for (let r = 0; r < currentGridSize; r++) {
+                for (let c = 0; c < currentGridSize; c++) {
+                    if (board[r][c] && board[r][c].value >= puzzleTarget) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    function checkGameOver() {
+        const size = currentGridSize;
+        for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (!board[r][c]) return false;
+        for (let r = 0; r < size; r++) for (let c = 0; c < size-1; c++) if (board[r][c].value === board[r][c+1].value) return false;
+        for (let c = 0; c < size; c++) for (let r = 0; r < size-1; r++) if (board[r][c].value === board[r+1][c].value) return false;
+        return true;
+    }
+
+    // =============================================
+    // POWER-UPS
+    // =============================================
+    function updatePowerUI() {
+        document.getElementById('charges-shuffle').textContent = charges.shuffle;
+        document.getElementById('charges-clear').textContent = charges.clear;
+        document.getElementById('charges-undo').textContent = charges.undo;
+        document.getElementById('btn-shuffle').disabled = charges.shuffle <= 0 || isAnimating || isGameOverFlag;
+        document.getElementById('btn-clear').disabled = charges.clear <= 0 || isAnimating || isGameOverFlag;
+        document.getElementById('btn-undo').disabled = charges.undo <= 0 || isAnimating || isGameOverFlag || previousState === null;
+    }
+    function shuffleBoard() {
+        let flat = [];
+        for (let r = 0; r < currentGridSize; r++) for (let c = 0; c < currentGridSize; c++) flat.push(board[r][c]);
+        for (let i = flat.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [flat[i], flat[j]] = [flat[j], flat[i]]; }
+        let idx = 0;
+        for (let r = 0; r < currentGridSize; r++) {
+            for (let c = 0; c < currentGridSize; c++) {
+                const tile = flat[idx++];
+                board[r][c] = tile;
+                if (tile) {
+                    tile.row = r; tile.col = c;
+                    const pos = getPosition(r,c);
+                    tile.element.style.setProperty('--tx', `${pos.left}px`);
+                    tile.element.style.setProperty('--ty', `${pos.top}px`);
+                    tile.element.style.transform = `translate(var(--tx), var(--ty))`;
+                }
+            }
+        }
+    }
+    function clearSmallestTile() {
+        let minValue = Infinity, targetTile = null, targetR = -1, targetC = -1;
+        for (let r = 0; r < currentGridSize; r++) {
+            for (let c = 0; c < currentGridSize; c++) {
+                const tile = board[r][c];
+                if (tile && tile.value < minValue) { minValue = tile.value; targetTile = tile; targetR = r; targetC = c; }
+            }
+        }
+        if (targetTile) { board[targetR][targetC] = null; targetTile.element.remove(); }
+    }
+    function undoMove() {
+        if (isAnimating || isGameOverFlag) return false;
+        if (charges.undo <= 0) return false;
+        if (!previousState) return false;
+        const success = restoreState();
+        if (success) { charges.undo--; updatePowerUI(); if (isGameOverFlag) { isGameOverFlag = false; gameOverEl.classList.remove('show'); } return true; }
+        return false;
+    }
+
+    // =============================================
+    // MODES & INTERFACE
+    // =============================================
+    function updateModeUI() {
+        // Afficher/masquer les compteurs
+        timerContainer.style.display = MODES[currentMode].hasTimer ? 'flex' : 'none';
+        movesContainer.style.display = MODES[currentMode].limitedMoves ? 'flex' : 'none';
+        doubleContainer.style.display = MODES[currentMode].doubleScore ? 'flex' : 'none';
+        if (MODES[currentMode].limitedMoves) movesLeftEl.textContent = movesLeft;
+        if (MODES[currentMode].doubleScore) doubleTurnsEl.textContent = doubleTurnsLeft;
+        puzzleSelectorDiv.style.display = MODES[currentMode].puzzle ? 'flex' : 'none';
+        bestLabel.textContent = MODES[currentMode].hasTimer ? "Meilleur (mode)" : "Meilleur";
+    }
+
+    function startTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        if (!MODES[currentMode].hasTimer) return;
+        timeLeft = MODES[currentMode].timerDuration;
+        timeLeftEl.textContent = timeLeft;
+        timerContainer.style.display = 'flex';
+        timerInterval = setInterval(() => {
+            if (!isAnimating && !isGameOverFlag) {
+                timeLeft--;
+                timeLeftEl.textContent = timeLeft;
+                if (timeLeft <= 0) { clearInterval(timerInterval); if (!isGameOverFlag) showGameOver(); }
+            }
+        }, 1000);
+    }
+
+    function switchMode(newMode) {
+        if (currentMode === newMode) return;
+        currentMode = newMode;
+        document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === newMode));
+        // Réinitialiser les variables de mode
+        if (MODES[currentMode].limitedMoves) movesLeft = MODES[currentMode].initialMoves;
+        if (MODES[currentMode].doubleScore) doubleTurnsLeft = MODES[currentMode].doubleTurns;
+        if (MODES[currentMode].puzzle) {
+            // Charger un puzzle par défaut (512)
+            loadPuzzle('512');
+        }
+        updateModeUI();
+        resetGame();
+    }
+
+    function loadPuzzle(puzzleId) {
+        const puzzle = puzzles[puzzleId];
+        if (!puzzle) return;
+        currentPuzzle = puzzleId;
+        puzzleTarget = puzzle.target;
+        // Si la taille du puzzle est différente, on change la taille
+        if (puzzle.size !== currentGridSize) {
+            currentGridSize = puzzle.size;
+            document.documentElement.style.setProperty('--grid-size', currentGridSize);
+            document.querySelectorAll('.size-btn').forEach(btn => btn.classList.toggle('active', parseInt(btn.dataset.size) === currentGridSize));
+            currentSizeDisplay.textContent = `${currentGridSize}×${currentGridSize}`;
+            rebuildBoardUI();
+        }
+        // Remplir la grille
+        board = Array.from({ length: currentGridSize }, () => Array(currentGridSize).fill(null));
+        for (let r = 0; r < puzzle.grid.length; r++) {
+            for (let c = 0; c < puzzle.grid[r].length; c++) {
+                const val = puzzle.grid[r][c];
+                if (val > 0) {
+                    const tile = createTile(val);
+                    placeTile(tile, r, c);
+                }
+            }
+        }
+        // Nettoyer l'UI des tuiles
+        // La grille est déjà mise à jour
+    }
+
+    function switchSize(newSize) {
+        if (currentGridSize === newSize) return;
+        currentGridSize = newSize;
+        document.documentElement.style.setProperty('--grid-size', newSize);
+        document.querySelectorAll('.size-btn').forEach(btn => btn.classList.toggle('active', parseInt(btn.dataset.size) === newSize));
+        currentSizeDisplay.textContent = `${newSize}×${newSize}`;
+        rebuildBoardUI();
+        resetGame();
+    }
+
+    // =============================================
+    // LEADERBOARD
+    // =============================================
+    let leaderboard = [];
+    function addToLeaderboard() {
+        const entry = { score: score, date: new Date().toLocaleDateString('fr-FR'), mode: MODES[currentMode].name, size: `${currentGridSize}×${currentGridSize}` };
+        leaderboard.push(entry);
+        leaderboard.sort((a,b) => b.score - a.score);
+        leaderboard = leaderboard.slice(0,10);
+        saveLeaderboard();
+    }
+    function renderLeaderboard() {
+        leaderboardList.innerHTML = '';
+        if (leaderboard.length === 0) {
+            const p = document.createElement('p'); p.style.textAlign = 'center'; p.style.color = 'var(--neon-cyan)'; p.style.fontSize = '18px'; p.style.padding = '60px 0';
+            p.textContent = 'Aucun score enregistré pour le moment...';
+            leaderboardList.appendChild(p);
+            return;
+        }
+        leaderboard.forEach((entry, index) => {
+            const entryEl = document.createElement('div'); entryEl.className = 'leaderboard-entry';
+            entryEl.innerHTML = `<span class="pos">#${index+1}</span><span class="score">${entry.score}</span><span class="mode">${entry.mode}</span><span class="size">${entry.size}</span><span class="date">${entry.date}</span>`;
+            leaderboardList.appendChild(entryEl);
+        });
+    }
+    function showGameOver() {
+        if (isGameOverFlag) return;
+        isGameOverFlag = true;
+        finalScoreEl.textContent = score;
+        gameOverEl.classList.add('show');
+        if (timerInterval) clearInterval(timerInterval);
+        addToLeaderboard();
+    }
+
+    // =============================================
+    // RESET
+    // =============================================
+    function resetGame() {
+        isAnimating = false;
+        // Réinitialiser la grille
+        board = Array.from({ length: currentGridSize }, () => Array(currentGridSize).fill(null));
+        score = 0;
+        updateScoreUI();
+        gameOverTitle.textContent = "GAME OVER";
+        Array.from(boardEl.children).forEach(child => { if (child.classList.contains('tile')) child.remove(); });
+        gameOverEl.classList.remove('show');
+        leaderboardOverlay.classList.remove('show');
+        isGameOverFlag = false;
+
+        charges.shuffle = POWER_UPS.shuffle.maxCharges;
+        charges.clear = POWER_UPS.clear.maxCharges;
+        charges.undo = POWER_UPS.undo.maxCharges;
+        updatePowerUI();
+
+        previousState = null;
+
+        if (MODES[currentMode].hasTimer) startTimer();
+        else { timerContainer.style.display = 'none'; if (timerInterval) clearInterval(timerInterval); }
+
+        if (MODES[currentMode].limitedMoves) {
+            movesLeft = MODES[currentMode].initialMoves;
+            movesLeftEl.textContent = movesLeft;
+        }
+        if (MODES[currentMode].doubleScore) {
+            doubleTurnsLeft = MODES[currentMode].doubleTurns;
+            doubleTurnsEl.textContent = doubleTurnsLeft;
+        }
+        if (MODES[currentMode].puzzle && currentPuzzle) {
+            loadPuzzle(currentPuzzle);
+        } else {
+            spawnTile();
+            spawnTile();
+        }
+        updateModeUI();
+    }
+
+    // =============================================
+    // CLAVIER & REDIMENSIONNEMENT
+    // =============================================
+    function handleKey(e) {
+        if (isGameOverFlag || isAnimating) return;
+        let dir = null;
+        switch(e.key) {
+            case 'ArrowLeft': dir = 'left'; break;
+            case 'ArrowRight': dir = 'right'; break;
+            case 'ArrowUp': dir = 'up'; break;
+            case 'ArrowDown': dir = 'down'; break;
+            default: break;
+        }
+        if (dir) { e.preventDefault(); performMove(dir); return; }
+        if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undoMove(); }
+    }
+    function repositionAllTiles() {
+        for (let r = 0; r < currentGridSize; r++) {
+            for (let c = 0; c < currentGridSize; c++) {
+                const tile = board[r][c];
+                if (tile) {
+                    const pos = getPosition(r,c);
+                    tile.element.style.setProperty('--tx', `${pos.left}px`);
+                    tile.element.style.setProperty('--ty', `${pos.top}px`);
+                    tile.element.style.transform = `translate(var(--tx), var(--ty))`;
+                }
+            }
+        }
+    }
+    function onResize() { updateSizes(); repositionAllTiles(); }
+
+    // =============================================
+    // INITIALISATION
+    // =============================================
+    function startGame() {
+        loadBestScores();
+        loadLeaderboard();
+        bestEl.textContent = bestScores[currentMode];
+        bestLabel.textContent = "Meilleur";
+
+        currentGridSize = 4;
+        document.documentElement.style.setProperty('--grid-size', 4);
+        currentSizeDisplay.textContent = '4×4';
+        rebuildBoardUI();
+
+        document.getElementById('mode-classic').addEventListener('click', () => switchMode('classic'));
+        document.getElementById('mode-arcade').addEventListener('click', () => switchMode('arcade'));
+        document.getElementById('mode-speed').addEventListener('click', () => switchMode('speed'));
+        document.getElementById('mode-hardcore').addEventListener('click', () => switchMode('hardcore'));
+        document.getElementById('mode-limited').addEventListener('click', () => switchMode('limited'));
+        document.getElementById('mode-puzzle').addEventListener('click', () => switchMode('puzzle'));
+        document.getElementById('mode-double').addEventListener('click', () => switchMode('double'));
+
+        document.getElementById('size-4').addEventListener('click', () => switchSize(4));
+        document.getElementById('size-5').addEventListener('click', () => switchSize(5));
+        document.getElementById('size-6').addEventListener('click', () => switchSize(6));
+
+        document.getElementById('btn-shuffle').addEventListener('click', () => {
+            if (charges.shuffle <= 0 || isAnimating || isGameOverFlag) return;
+            charges.shuffle--; updatePowerUI(); shuffleBoard(); if (checkGameOver()) showGameOver();
+        });
+        document.getElementById('btn-clear').addEventListener('click', () => {
+            if (charges.clear <= 0 || isAnimating || isGameOverFlag) return;
+            charges.clear--; updatePowerUI(); clearSmallestTile(); if (checkGameOver()) showGameOver();
+        });
+        document.getElementById('btn-undo').addEventListener('click', () => undoMove());
+
+        replayBtn.addEventListener('click', resetGame);
+        btnLeaderboard.addEventListener('click', () => { renderLeaderboard(); leaderboardOverlay.classList.add('show'); });
+        closeLeaderboardBtn.addEventListener('click', () => leaderboardOverlay.classList.remove('show'));
+
+        // Sélecteurs de puzzle
+        document.querySelectorAll('.puzzle-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (currentMode !== 'puzzle') return;
+                const puzzleId = btn.dataset.puzzle;
+                if (puzzles[puzzleId]) {
+                    currentPuzzle = puzzleId;
+                    loadPuzzle(puzzleId);
+                    resetGame(); // Recharger le jeu avec ce puzzle
+                }
+            });
+        });
+
+        document.addEventListener('keydown', handleKey);
+        window.addEventListener('resize', onResize);
+
+        resetGame();
+        console.log('%c2048 – Modes Limited Moves, Puzzle et Double Score ajoutés ✅', 'color:#00f7ff; font-weight:700');
+    }
+
+    window.onload = startGame;
+</script>
+</body>
+</html>
